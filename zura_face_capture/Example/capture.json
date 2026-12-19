@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "frames": 100,
+  "fps": 10.0,
+  "fps_ratio": "10",
+  "width": 384,
+  "height": 480,
+  "audio": false,
+  "start": 0,
+  "duration": 10.0,
+  "tracked": 100,
+  "interpolated_frames": [],
+  "smooth": 0.85,
+  "intensity": 1,
+  "identity": "stable",
+  "model": "GNM v4",
+  "landmarks": "edge_xxs",
+  "regressor": "vit_large"
+}
