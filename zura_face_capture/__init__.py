@@ -10,7 +10,7 @@ from . import bridge, solve_panel, character, profiles, transfer, bone_map, refi
 _ICONS = None
 _SITE = "https://zuravfx.com/products/zura-face-capture/"
 _RELEASE = "https://github.com/ZURAVFX/Zura-Face-Capture/releases"
-_VERSION = "1.1.1"
+_VERSION = "1.1.2"
 
 
 def _profile(obj, requested):
@@ -268,6 +268,7 @@ class ZURA_PT_face_capture(bpy.types.Panel):
         _brand(layout)
         layout.row().prop(options, "page", expand=True)
         layout.separator()
+        solve_panel.draw_job(layout, context)
         if options.page == "CAPTURE":
             solve_panel.draw(layout, context)
         elif options.page == "RETARGET":

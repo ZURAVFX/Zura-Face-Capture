@@ -168,7 +168,7 @@ def main():
             if os.getenv("ZURA_FACE_OFFLINE") == "1":
                 verify_cache(args.reprocess)
             solve(args, Path(stage), take)
-    report(100, "Capture ready")
+    report(96, "Saving the capture and facial curves")
 
 
 if __name__ == "__main__":

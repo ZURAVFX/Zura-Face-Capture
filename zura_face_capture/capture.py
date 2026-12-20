@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 import shutil, sys
-from engine.__main__ import main,report
-
 if __name__=='__main__':
+    print(json.dumps({"message":"Starting the local capture engine…"}),flush=True)
     try:
+        from engine.__main__ import main,report
         root=Path(__file__).resolve().parent
         dest=Path(sys.argv[sys.argv.index('--output')+1]).resolve()
         # The model cache is installed by the explicit setup action.
@@ -28,7 +28,8 @@ if __name__=='__main__':
     except Exception as exc:
         import traceback
         traceback.print_exc()
-        report(0,"Out of memory. Close other applications and trim the clip." if isinstance(exc,MemoryError) else str(exc) or type(exc).__name__,error=True)
+        message="Out of memory. Close other applications and trim the clip." if isinstance(exc,MemoryError) else str(exc) or type(exc).__name__
+        print(json.dumps({"message":message,"error":True}),flush=True)
         sys.exit(1)
 
 

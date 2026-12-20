@@ -2,6 +2,7 @@
 """Local capture worker. No packages are installed into Blender's Python."""
 import datetime
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import time
 import bpy
 from bpy.props import BoolProperty, FloatProperty, PointerProperty, StringProperty, EnumProperty
 from . import bridge
@@ -76,8 +78,14 @@ def update():
             if line.startswith("{"):
                 try:
                     info=json.loads(line)
-                    MESSAGE=f"{int(info.get('progress',0))}%  "+info["message"]
-                    if info.get("error"): MESSAGE=info["message"]
+                    message=info["message"]
+                    if not isinstance(message,str): continue
+                    MESSAGE=message
+                    value=info.get("progress")
+                    if info.get("error"):
+                        JOB.pop("progress",None)
+                    elif type(value) in (int,float) and math.isfinite(value) and 0<=value<=100:
+                        JOB["progress"]=max(JOB.get("progress",0),min(value,99))
                     break
                 except (ValueError,KeyError): pass
             if JOB["mode"]=="SETUP" and line.strip():
@@ -162,10 +170,12 @@ def launch(context, mode):
         p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.STDOUT,
             env=env,cwd=ROOT,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),start_new_session=os.name!="nt")
     JOB.update(proc=p,mode=mode,folder=folder,window=context.window.as_pointer(),
-               scene=context.scene.as_pointer(),original=context.scene,log=log)
-    MESSAGE="Starting…"
+               scene=context.scene.as_pointer(),original=context.scene,log=log,started=time.monotonic())
+    MESSAGE={"SETUP":"Starting the one-time setup…","EXPORT":"Starting the export…",
+             "ADJUST":"Starting the local capture engine…","CAPTURE":"Starting the local capture engine…"}[mode]
     ERROR=False
-    bpy.app.timers.register(update,first_interval=.3,persistent=True)
+    bpy.app.timers.register(update,first_interval=.15,persistent=True)
+    redraw()
 
 class ZURA_PG_video(bpy.types.PropertyGroup):
     video: StringProperty(name="Video",subtype="FILE_PATH")
@@ -227,6 +237,26 @@ def stop():
 def button(layout,mode,text,icon):
     layout.operator("zura.face_job",text=text,icon=icon).mode=mode
 
+def draw_job(layout,context):
+    if not JOB: return
+    box=layout.box()
+    mode=JOB["mode"]
+    title={"CAPTURE":"Capturing your video","ADJUST":"Rebuilding your take",
+           "SETUP":"Setting up the capture engine","EXPORT":"Exporting your take"}[mode]
+    box.label(text="Cancelling…" if JOB.get("cancel") else title,icon="TIME")
+    elapsed=max(0,int(time.monotonic()-JOB["started"]))
+    box.label(text=f"Elapsed · {elapsed//60}:{elapsed%60:02d}")
+    if not JOB.get("cancel"):
+        width=max(22,int(context.region.width/8)-7)
+        for part in textwrap.wrap(MESSAGE[:160],width):
+            box.label(text=part)
+        if "progress" in JOB:
+            value=JOB["progress"]
+            box.progress(factor=value/100,type="BAR",text=f"{int(value)}%")
+        button(box,"STOP","Cancel","CANCEL")
+    if JOB["log"].is_file(): button(box,"LOG","View log","TEXT")
+
+
 def draw(layout,context):
     v=context.scene.zura_video
     group=layout.column()
@@ -272,12 +302,11 @@ def draw(layout,context):
         button(controls,"CAPTURE","Capture performance","REC")
         if context.scene.zura_face_capture.folder:
             button(controls,"ADJUST","Rebuild as new take","FILE_REFRESH")
-    if MESSAGE:
+    if MESSAGE and not JOB:
         box=layout.box()
         box.alert=ERROR
         for part in textwrap.wrap(MESSAGE[:240],max(22,int(context.region.width/8)-7)):
             box.label(text=part)
-        if JOB: button(box,"STOP","Cancel","CANCEL")
         if (BASE/"latest.log").is_file(): button(box,"LOG","View log","TEXT")
     layout.separator()
 
