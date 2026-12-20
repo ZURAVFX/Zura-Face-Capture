@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "zura_face_capture"
-version = "1.1.2"
+version = "1.2.0"
 name = "Zura Face Capture"
 tagline = "Turn one video into an animated head and facial shape keys"
 maintainer = "ZURAVFX"

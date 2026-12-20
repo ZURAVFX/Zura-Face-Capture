@@ -81,6 +81,9 @@ def update():
                     message=info["message"]
                     if not isinstance(message,str): continue
                     MESSAGE=message
+                    device=info.get("gmr_device")
+                    if device in ("NVIDIA GPU", "CPU"):
+                        JOB["gmr_device"]=device
                     value=info.get("progress")
                     if info.get("error"):
                         JOB.pop("progress",None)
@@ -166,6 +169,7 @@ def launch(context, mode):
             cmd+=["--input",str(video),"--start",str(opts.start),"--duration",str(opts.duration)]
     BASE.mkdir(parents=True,exist_ok=True)
     log=BASE/"latest.log"
+    env["ZURA_FACE_WORKER_LOG"]=str(log)
     with log.open("wb") as stream:
         p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.STDOUT,
             env=env,cwd=ROOT,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),start_new_session=os.name!="nt")
@@ -246,6 +250,8 @@ def draw_job(layout,context):
     box.label(text="Cancelling…" if JOB.get("cancel") else title,icon="TIME")
     elapsed=max(0,int(time.monotonic()-JOB["started"]))
     box.label(text=f"Elapsed · {elapsed//60}:{elapsed%60:02d}")
+    if JOB.get("gmr_device"):
+        box.label(text=f"Face solve: {JOB['gmr_device']}")
     if not JOB.get("cancel"):
         width=max(22,int(context.region.width/8)-7)
         for part in textwrap.wrap(MESSAGE[:160],width):

@@ -2,6 +2,7 @@
 
 import csv
 import os
+import logging
 import shutil
 
 import numpy as np
@@ -59,31 +60,89 @@ def track(video, progress):
     ids = np.array([i for i, b in enumerate(boxes)
                     if b is not None and b.confidence >= .96 and min(b.size) >= 30], dtype=np.int64)
     check_gaps(ids, video.count, float(video.fps))
-    progress(31, "Loading the 1.9 GB GNM Head model")
-    gm = gmr.GMRModel.from_remote(**shared, preset=catalog.GMRModelPreset.VIT_LARGE,
-                                  signature="inference_with_camera_to_image")
-    batch = max(1, min(8, 64 * 1024**2 // (video.width * video.height * 3)))
+    def open_gmr(device):
+        return gmr.GMRModel.from_remote(
+            version=shared["version"], variant=shared["variant"],
+            preset=catalog.GMRModelPreset.VIT_LARGE, signature="inference_with_camera_to_image",
+            backend_options=TFLiteOptions(accelerator=device,
+                num_threads=min(os.cpu_count() or 4, 8), enforce_f32=True))
+
+    def run_gmr(model, device):
+        # Current verified GMR signatures are static batch 1 on WebGPU.
+        batch = 1 if device == "NVIDIA GPU" else max(
+            1, min(8, 64 * 1024**2 // (video.width * video.height * 3)))
+        predictions, images, rois = [], [], []
+        done = 0
+        for i, image in enumerate(FrameStream(video, None)):
+            if i != ids[done]:
+                continue
+            images.append(image)
+            rois.append(model.roi_from_box(boxes[i]))
+            done += 1
+            if len(images) == batch or done == len(ids):
+                camera = PinholeIntrinsics.from_image_sizes([video.size] * len(images))
+                try:
+                    prediction = model.predict_from_rois(images, rois, camera_to_image=camera.crop(rois))
+                    if device == "NVIDIA GPU" and any(
+                        not np.isfinite(getattr(prediction, key)).all() for key in FIELDS
+                    ):
+                        raise ValueError("GPU returned non-finite motion")
+                except Exception as exc:
+                    if device == "NVIDIA GPU":
+                        raise GpuInferenceFailed("GPU motion inference failed") from exc
+                    raise
+                predictions.append(prediction)
+                images.clear()
+                rois.clear()
+                progress(32 + int(47 * done / len(ids)), f"Solving frame {done} of {len(ids)}",
+                         gmr_device=device)
+            if done == len(ids):
+                break
+        return predictions
+
+    predictions, device = route_gmr(open_gmr, run_gmr, progress)
     calibration = PinholeIntrinsics.from_image_sizes([video.size])
-    predictions = []
-    images, rois = [], []
-    done = 0
-    for i, image in enumerate(FrameStream(video, None)):
-        if i != ids[done]:
-            continue
-        images.append(image)
-        rois.append(gm.roi_from_box(boxes[i]))
-        done += 1
-        if len(images) == batch or done == len(ids):
-            camera = PinholeIntrinsics.from_image_sizes([video.size] * len(images))
-            predictions.append(gm.predict_from_rois(images, rois, camera_to_image=camera.crop(rois)))
-            images.clear()
-            rois.clear()
-            progress(32 + int(47 * done / len(ids)), f"Solving frame {done} of {len(ids)}")
-        if done == len(ids):
-            break
     return dict(ids=ids, fps=np.float64(video.fps), size=np.array(video.size),
-                K=calibration.camera_to_image[0],
+                K=calibration.camera_to_image[0], gmr_device=np.array(device),
                 **{key: np.concatenate([getattr(p, key) for p in predictions]) for key in FIELDS})
+
+
+class GpuInferenceFailed(Exception):
+    """Recompute all GMR frames on CPU; never mix GPU/CPU outputs."""
+
+
+def route_gmr(open_model, evaluate, progress):
+    from . import gpu
+
+    if os.name == "nt" and os.getenv("ZURA_FACE_DEVICE", "auto").lower() != "cpu":
+        progress(31, "Checking NVIDIA GPU support…")
+        try:
+            with gpu.nvidia_context():
+                trace = gpu.adapter_log_start()
+                model = None
+                try:
+                    # Wrap setup and delegation errors only; never retry corrupt footage.
+                    try:
+                        model = open_model("gpu")
+                        gpu.verify_nvidia(model.backend, trace)
+                    except Exception as exc:
+                        raise gpu.Unavailable("NVIDIA model setup failed") from exc
+                    return evaluate(model, "NVIDIA GPU"), "NVIDIA GPU"
+                finally:
+                    if model is not None:
+                        try:
+                            model.backend.close()
+                        except Exception:
+                            logging.exception("Could not close the GPU model")
+        except (gpu.Unavailable, GpuInferenceFailed, OSError) as exc:
+            logging.info("NVIDIA fallback: %s", exc, exc_info=True)
+            progress(31, "NVIDIA GPU unavailable; solving on CPU.", gmr_device="CPU")
+    progress(31, "Loading the GNM Head model on CPU", gmr_device="CPU")
+    model = open_model("cpu")
+    try:
+        return evaluate(model, "CPU"), "CPU"
+    finally:
+        model.backend.close()
 
 
 def check_gaps(ids, count, fps):

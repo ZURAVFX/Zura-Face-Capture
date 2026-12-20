@@ -10,7 +10,7 @@ from . import bridge, solve_panel, character, profiles, transfer, bone_map, refi
 _ICONS = None
 _SITE = "https://zuravfx.com/products/zura-face-capture/"
 _RELEASE = "https://github.com/ZURAVFX/Zura-Face-Capture/releases"
-_VERSION = "1.1.2"
+_VERSION = "1.2.0"
 
 
 def _profile(obj, requested):

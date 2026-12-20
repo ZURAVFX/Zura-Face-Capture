@@ -147,7 +147,8 @@ def solve(args, stage, take):
                     start=start, duration=video.count / float(video.fps),
                     tracked=len(raw["ids"]), interpolated_frames=(missing + 1).tolist(),
                     smooth=args.smooth, intensity=args.intensity, identity=args.identity,
-                    model="GNM v4", landmarks="edge_xxs", regressor="vit_large")
+                    model="GNM v4", landmarks="edge_xxs", regressor="vit_large",
+                    gmr_device=previous.get("gmr_device", "Unrecorded") if args.reprocess else str(raw["gmr_device"]))
     (stage / "capture.json").write_text(json.dumps(metadata, indent=2), encoding="utf8")
     commit(stage, take)
 
