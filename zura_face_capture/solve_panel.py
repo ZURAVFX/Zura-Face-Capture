@@ -233,14 +233,30 @@ def draw(layout,context):
     group.enabled=not JOB
     button(group,"DEMO","Play sample take","PLAY")
     ready=is_ready()
-    if WINDOWS:
-        button(group,"SETUP","Verify or repair setup" if ready else "Set up capture engine","PREFERENCES")
-        if ready:
+    if ready:
+        group.label(text="Ready to capture", icon="CHECKMARK")
+        if WINDOWS:
+            button(group,"SETUP","Verify or repair setup","PREFERENCES")
             from .compliance.verify_models import SPEECH, cache_roots, local_path
             if not local_path(cache_roots(), SPEECH).is_file():
                 group.label(text="Verify setup for lip tracking", icon="INFO")
-    elif not ready:
-        group.label(text="Manual setup on this platform",icon="INFO")
+    else:
+        setup=group.box()
+        setup.label(text="Capture setup required", icon="INFO")
+        setup.label(text="The sample works without setup.")
+        if WINDOWS:
+            if bpy.app.online_access:
+                setup.label(text="1. Online access is enabled.")
+            else:
+                setup.label(text="1. Enable Allow Online Access")
+                setup.label(text="    in Preferences > System.")
+            action=setup.column()
+            action.scale_y=1.3
+            button(action,"SETUP","2. Set up capture engine","PREFERENCES")
+            setup.label(text="    One-time download: about 2 GB.")
+            setup.label(text="3. Pick a video and capture.")
+        else:
+            setup.label(text="Use the manual setup guide.")
     group.separator()
     group.label(text="Video to animation",icon="TRACKER")
     group.prop(v,"video",text="")
@@ -250,12 +266,12 @@ def draw(layout,context):
     group.prop(v,"smooth",slider=True)
     group.prop(v,"intensity",slider=True)
     group.prop(v,"stable")
-    controls=group.column()
-    controls.enabled=ready
-    controls.scale_y=1.3
-    button(controls,"CAPTURE","Capture performance","REC")
-    if context.scene.zura_face_capture.folder:
-        button(controls,"ADJUST","Rebuild as new take","FILE_REFRESH")
+    if ready:
+        controls=group.column()
+        controls.scale_y=1.3
+        button(controls,"CAPTURE","Capture performance","REC")
+        if context.scene.zura_face_capture.folder:
+            button(controls,"ADJUST","Rebuild as new take","FILE_REFRESH")
     if MESSAGE:
         box=layout.box()
         box.alert=ERROR
