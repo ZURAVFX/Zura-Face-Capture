@@ -13,9 +13,9 @@ Windows x64 · Blender 4.5 and later · CPU processing · No account or subscrip
 ## Install and try it
 
 1. Download **Zura-Face-Capture.zip** above. Keep it zipped. GitHub's auto-generated source archives have a different folder structure.
-2. In Blender open **Edit > Preferences > Add-ons**. Use the top-right menu, choose **Install from Disk**, select the ZIP and enable **Zura Face Capture**.
+2. In Blender open **Edit > Preferences > Get Extensions**. Use the top-right menu, choose **Install from Disk**, select the ZIP and enable **Zura Face Capture**.
 3. In the 3D Viewport press **N** and open the **Zura** tab in Object Mode.
-4. Select **Play sample take** and press **Space**. The included 100-frame performance opens in a new scene without downloading any models. Use Blender's scene selector to return to your original scene.
+4. On the **Capture** tab, select **Play sample take** and press **Space**. The included 100-frame performance opens in a new scene without downloading any models. Use Blender's scene selector to return to your original scene.
 
 ## Capture your own footage
 
