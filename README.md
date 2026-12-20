@@ -10,6 +10,8 @@ Windows x64 · Blender 4.5 and later · CPU processing · No account or subscrip
 
 *Zura Face Capture 1.1 in Blender, with the Retarget tab open.*
 
+**Supported face rigs:** Character Creator (CC3+ Standard and Extended, CC5 HD), prepared MetaHumans, and compatible OpenXR or ARKit shape keys (including Faceit). Other rigs need a compatible [custom map](BONE_MAPS.md). See [supported targets](#supported-targets) for setup requirements.
+
 ## Install and try it
 
 1. Download **Zura-Face-Capture.zip** above. Keep it zipped. GitHub's auto-generated source archives have a different folder structure.
