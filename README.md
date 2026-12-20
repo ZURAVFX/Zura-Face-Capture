@@ -6,7 +6,9 @@ Turn one video into an animated head in Blender. Scrub the motion, adjust smooth
 
 Windows x64 · Blender 4.5 and later · CPU processing · No account or subscription
 
-![The sample performance in Blender with Zura Face Capture open](https://raw.githubusercontent.com/ZURAVFX/Zura-Face-Capture/main/preview.png)
+![The Zura Face Capture 1.1 preview in Blender, showing its Capture, Retarget and Export tabs](retarget-panel.png)
+
+*Preview of the upcoming 1.1 interface. The public download and instructions below are for the current 1.0.0 release.*
 
 ## Install and try it
 
