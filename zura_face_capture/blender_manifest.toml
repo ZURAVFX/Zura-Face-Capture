@@ -1,11 +1,11 @@
 schema_version = "1.0.0"
 id = "zura_face_capture"
-version = "1.0.0"
+version = "1.1.0"
 name = "Zura Face Capture"
 tagline = "Turn one video into an animated head and facial shape keys"
 maintainer = "ZURAVFX"
 type = "add-on"
-website = "https://github.com/ZURAVFX/Zura-Face-Capture"
+website = "https://zuravfx.com/products/zura-face-capture/"
 tags = ["Animation", "Import-Export"]
 blender_version_min = "4.5.0"
 license = ["SPDX:GPL-3.0-or-later"]

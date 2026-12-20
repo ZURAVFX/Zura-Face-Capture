@@ -91,6 +91,8 @@ class EngineTest(unittest.TestCase):
                 rows = list(csv.reader(f))
                 self.assertEqual(len(rows), 9)
                 self.assertTrue(all(len(r) == 70 for r in rows))
+            with (take / "speech.csv").open(newline="") as f:
+                self.assertEqual(next(csv.reader(f)), ["Seconds", "Opening", "Width"])
             original = (take / "raw_motion.npz").read_bytes()
             cli("--output", take, "--reprocess", "--identity", "dynamic", "--smooth", "0",
                 "--intensity", ".5", ZURA_FACE_OFFLINE="1")

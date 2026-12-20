@@ -235,6 +235,10 @@ def draw(layout,context):
     ready=is_ready()
     if WINDOWS:
         button(group,"SETUP","Verify or repair setup" if ready else "Set up capture engine","PREFERENCES")
+        if ready:
+            from .compliance.verify_models import SPEECH, cache_roots, local_path
+            if not local_path(cache_roots(), SPEECH).is_file():
+                group.label(text="Verify setup for lip tracking", icon="INFO")
     elif not ready:
         group.label(text="Manual setup on this platform",icon="INFO")
     group.separator()
@@ -273,5 +277,3 @@ def unregister():
     del bpy.types.Scene.zura_video
     bpy.utils.unregister_class(ZURA_OT_job)
     bpy.utils.unregister_class(ZURA_PG_video)
-
-

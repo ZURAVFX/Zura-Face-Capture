@@ -14,6 +14,11 @@ from urllib.request import Request, urlopen
 
 MANIFEST = Path(__file__).with_name("models.json")
 CHUNK = 1024 * 1024
+SPEECH = {
+    "cache": "prediction", "path": "zura/face_landmarker_v1.task",
+    "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    "bytes": 3758596, "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+}
 
 
 def cache_roots():
@@ -45,7 +50,7 @@ def matches(path, item):
 def fetch(path, item):
     """Stream a pinned file into a sibling temp file. Never replace a user's file."""
     url = item["url"]
-    if not url.startswith("https://huggingface.co/google/"):
+    if not url.startswith("https://huggingface.co/google/") and item != SPEECH:
         raise ValueError("Unexpected URL in model manifest")
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".zura-",
@@ -88,6 +93,7 @@ def fetch(path, item):
 
 def verify_all(download=False):
     records = json.loads(MANIFEST.read_text("utf-8"))
+    records.append(SPEECH)
     roots = cache_roots()
     failed = 0
     for i, item in enumerate(records, start=1):
@@ -99,7 +105,7 @@ def verify_all(download=False):
                     print(f"  Mismatch. Existing file left untouched: {path}", flush=True)
                     failed += 1
             elif download:
-                print(f"  Downloading {item['bytes']:,} bytes from Google on Hugging Face",
+                print(f"  Downloading {item['bytes']:,} bytes from Google",
                       flush=True)
                 fetch(path, item)
             else:

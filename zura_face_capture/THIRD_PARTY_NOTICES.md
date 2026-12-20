@@ -27,3 +27,8 @@ Google LLC (GNM Team) supplied the [synthetic portrait video](https://github.com
 Blender, Google GNM, Python, model weights and FFmpeg are separate installations or downloads with their own terms. Their copyright notices and licence files remain with those components. [FFmpeg’s licence](https://ffmpeg.org/legal.html) depends on how the binary was built. Builds with libx264 use GPL components. The capture engine runs FFmpeg and ffprobe as external processes.
 
 The add-on includes no Epic character or Unreal Engine installation. Use your own project and characters under [Epic’s applicable terms](https://www.metahuman.com/license). The licence for the add-on does not give permission to distribute another person’s footage or likeness.
+
+
+### MediaPipe Face Landmarker
+
+The explicit engine setup downloads [Google’s Face Landmarker bundle](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) for local measurement of lip opening and width. The model is fetched from Google Storage, checked against a pinned SHA-256 digest, and kept outside this archive. No video frames are uploaded. The existing LiteRT runtime runs the face landmark detector. Original captures without this bundle can still use direct curve mapping.

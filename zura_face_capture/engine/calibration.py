@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares
 from .media import FrameStream
 
-def align(model, vertices, video, motion, valid, progress):
+def align(model, vertices, video, motion, valid, progress, measurements=None):
     from gnm.prediction.models import catalog
     from gnm.prediction.predictors import landmarks
     from gnm.prediction.predictors.backends.tflite import TFLiteOptions
@@ -16,6 +16,13 @@ def align(model, vertices, video, motion, valid, progress):
         preset=catalog.LandmarkModelPreset.EDGE_XXS,
         backend_options=TFLiteOptions(num_threads=min(os.cpu_count() or 4,8)))
     idx=np.asarray(lm.decoder.metadata.landmark_indices)
+    mouth = None
+    if measurements is not None:
+        from . import speech
+        try:
+            mouth = speech.tracker(idx)
+        except (ValueError, OSError, RuntimeError, ImportError) as e:
+            print("Speech landmarks unavailable:", e, flush=True)
     k=motion["K"].astype(np.float64)
     xyz=vertices[:,idx].astype(np.float64)
     initial=xyz@k.T
@@ -46,6 +53,14 @@ def align(model, vertices, video, motion, valid, progress):
             continue
         weight=(1+1.1*eyes+1.3*lips+1.5*nose)/np.maximum(1,noise/scale)
         matches[i]=target,weight,scale
+        if mouth is not None:
+            try:
+                measured = mouth.measure(image, target)
+                if measured is not None:
+                    measurements[i] = measured
+            except (ValueError, RuntimeError, cv2.error) as e:
+                print("Speech landmarks unavailable:", e, flush=True)
+                mouth = None
     if len(matches)<.75*len(xyz): return k
     def transform(i,p):
         rot=cv2.Rodrigues(p[:3])[0]
@@ -78,4 +93,3 @@ def align(model, vertices, video, motion, valid, progress):
     k[0,0]*=np.exp(focal)
     k[1,1]*=np.exp(focal)
     return k.astype('f4')
-

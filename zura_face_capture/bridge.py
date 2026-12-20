@@ -54,6 +54,7 @@ def read_take(directory):
     verts = np.ascontiguousarray(v[:, used][:, :, (0, 2, 1)], dtype=np.float32)
     verts[:, :, 2] *= -1
     data.update(verts=verts, quads=remapped.reshape(-1, 4), uv=uv[keep], mat=mat[keep])
+    data["directory"] = str(directory.resolve())
     return data
 
 
@@ -87,6 +88,8 @@ def import_mesh(collection, data, start=1, step=1.0):
         obj["zura_samples"] = len(verts)
         obj["zura_start"] = start
         obj["zura_end"] = start + (len(verts)-1)*step
+        if data.get("directory") and (Path(data["directory"])/"OpenXR.csv").is_file():
+            obj["zura_take"] = data["directory"]
         return obj
     except Exception:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -160,6 +163,8 @@ def channels(path):
     if (table.ndim != 2 or table.shape[1] != len(header) or not len(table)
             or not np.isfinite(table).all() or np.any(np.diff(table[:, 1]) <= 0)):
         raise ValueError("OpenXR.csv contains missing values or invalid timing")
+    if len(table) > 3600:
+        raise ValueError("Split the take into clips of at most 3,600 samples")
     return table[:, 1] - table[0, 1], dict(zip(header[2:], table[:, 2:].T))
 
 
@@ -209,42 +214,72 @@ def arkit(source):
     return result
 
 
-def mapping(target, source, custom=None):
+def mapping(target, source, custom=None, profile="AUTO", allow_empty=False):
+    from . import profiles
     keys = target.data.shape_keys if target and target.type == "MESH" else None
     if not keys or not keys.use_relative:
         raise ValueError("Choose a character mesh with relative shape keys")
     available = arkit(source)
     names = [k.name for k in keys.key_blocks[1:]]
-    pairs = {k: available[normalise(k)] for k in names if normalise(k) in available}
+    pairs = profiles.resolve(names, profile, source, available)
     if custom:
-        spec = json.loads(Path(custom).read_text(encoding="utf-8-sig"))
+        spec = custom if isinstance(custom, dict) else json.loads(Path(custom).read_text(encoding="utf-8-sig"))
         if not isinstance(spec, dict):
             raise ValueError("Use a JSON object mapping target keys to OpenXR channels")
         for name, field in spec.items():
             if name not in names or not isinstance(field, str) or field not in source:
                 raise ValueError(f"Unknown shape key or OpenXR channel in mapping for {name}")
             pairs[name] = source[field]
-    if not pairs:
-        raise ValueError("No matching shape keys. Supply a JSON map or use OpenXR or ARKit names")
+    if not pairs and not allow_empty:
+        if profile == "MH" or any("facial_" in k.lower() for k in names):
+            raise ValueError("MetaHuman needs baked CTRL_expressions or ARKit keys. Raw RigLogic correctives need preparation.")
+        raise ValueError("No matching expressions. Check the profile, export facial shapes or supply a JSON map")
     return pairs
+
+
+def animate_keys(obj, seconds, pairs, fps, start, gain):
+    """Use Blender's slotted Actions. Fill each F-curve in one operation."""
+    keys = obj.data.shape_keys
+    keys.animation_data_clear()
+    action = bpy.data.actions.new("Zura | " + obj.name)
+    try:
+        slot = action.slots.new(id_type='KEY', name=keys.name)
+        strip = action.layers.new("Facial performance").strips.new(type='KEYFRAME')
+        curves = strip.channelbags.new(slot).fcurves
+        coords = np.empty((len(seconds), 2), dtype=np.float32)
+        coords[:, 0] = start + seconds * fps
+        for name, values in pairs.items():
+            block = keys.key_blocks[name]
+            block.mute = False
+            curve = curves.new(block.path_from_id("value"), index=0)
+            coords[:, 1] = np.clip(values * gain, block.slider_min, block.slider_max)
+            curve.keyframe_points.add(len(seconds))
+            curve.keyframe_points.foreach_set("co", coords.ravel())
+            for point in curve.keyframe_points:
+                point.interpolation = 'LINEAR'
+            curve.update()
+        animation = keys.animation_data_create()
+        animation.action = action
+        animation.action_slot = slot
+        obj["zura_channels"] = len(pairs)
+        obj["zura_start"] = int(start)
+        obj["zura_end"] = float(coords[-1, 0])
+    except Exception:
+        bpy.data.actions.remove(action, do_unlink=True)
+        raise
 
 
 def retarget(collection, target, seconds, pairs, fps, start, gain):
     """Animate a separate character copy, preserving the original drivers and actions."""
     obj = target.copy()
     obj.data = target.data.copy()
+    for prop in ("zura_group", "zura_member", "zura_driver", "zura_folder"):
+        if prop in obj:
+            del obj[prop]
     obj.name = target.name + " | Zura"
     collection.objects.link(obj)
-    keys = obj.data.shape_keys
     try:
-        keys.animation_data_clear()
-        for name, values in pairs.items():
-            block = keys.key_blocks[name]
-            block.mute = False
-            for t, value in zip(seconds, values):
-                block.value = max(block.slider_min, min(block.slider_max, float(value)*gain))
-                block.keyframe_insert("value", frame=start + t*fps)
-        linear_keys(keys)
+        animate_keys(obj, seconds, pairs, fps, start, gain)
         return obj
     except Exception:
         mesh = obj.data

@@ -142,7 +142,7 @@ def refine(raw, count, smooth, intensity, mode):
                 rotations=np.stack([rotations(rot) for rot in raw["rotations"].swapaxes(0, 1)], axis=1))
 
 
-def geometry(motion, directory, progress, video, valid):
+def geometry(motion, directory, progress, video, valid, intensity=1.):
     from gnm.shape import gnm_numpy as g
     model = g.GNM.from_remote(version=g.GNMMajorVersion.V4, variant=g.GNMVariant.HEAD)
     count = len(motion["ids"])
@@ -160,7 +160,10 @@ def geometry(motion, directory, progress, video, valid):
             vertices[i:i+16] = batch
             progress(82 + int(6 * min(count, i+16) / count), "Building the animated mesh")
         from .calibration import align
-        K = align(model, vertices, video, motion, valid, progress)
+        from . import speech
+        measurements = np.full((count,2),np.nan)
+        K = align(model, vertices, video, motion, valid, progress, measurements)
+        speech.save(directory, measurements, float(video.fps), intensity)
         materials = np.zeros(len(model.quads), dtype=np.int32)
         groups = ["mouth_sock", "gums", "tongue", "teeth", "eyes", "irises", "pupils"]
         for index, name in enumerate(groups, 1):
@@ -205,4 +208,3 @@ def expressions(motion, directory):
         writer.writerow(["Frame", "Seconds", *names])
         for i, row in enumerate(values.clip(0, 1)):
             writer.writerow([i + 1, f"{i / motion['fps']:.6f}", *(f"{x:.6f}" for x in row)])
-

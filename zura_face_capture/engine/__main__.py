@@ -139,7 +139,7 @@ def solve(args, stage, take):
     report(80, "Applying expression and motion controls")
     motion = solver.refine(raw, video.count, args.smooth, args.intensity, args.identity)
     np.savez(stage / "motion.npz", **motion)
-    solver.geometry(motion, stage, report, video, raw['ids'])
+    solver.geometry(motion, stage, report, video, raw['ids'], args.intensity)
     report(94, "Mapping 68 OpenXR facial controls")
     solver.expressions(motion, stage)
     metadata = dict(schema=1, frames=video.count, fps=float(video.fps), fps_ratio=str(video.fps),

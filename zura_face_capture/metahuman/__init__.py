@@ -5,7 +5,6 @@ import json
 import shutil
 
 import numpy as np
-from scipy.spatial.transform import Rotation
 
 
 def _channels():
@@ -48,6 +47,7 @@ CHANNELS = _channels()
 
 
 def _relative_head(rotations):
+    from scipy.spatial.transform import Rotation
     # GNM Head v4 has identity neck/head bind orientations. Combine local
     # axis-angle samples before removing the first pose, so +/- pi is safe.
     world = Rotation.from_rotvec(rotations[:, 0]) * Rotation.from_rotvec(rotations[:, 1])
