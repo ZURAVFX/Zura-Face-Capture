@@ -2,9 +2,9 @@
 
 Capture a performance from video or transfer an animated face to another character in Blender. Free and open source from [ZURAVFX](https://zuravfx.com/).
 
-**[Download Zura Face Capture 1.1.2 ZIP](https://github.com/ZURAVFX/Zura-Face-Capture/releases/download/v1.1.2/Zura-Face-Capture.zip)** · [1.1.2 release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/tag/v1.1.2) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
+**[Download Zura Face Capture 1.2.0 ZIP](https://github.com/ZURAVFX/Zura-Face-Capture/releases/download/v1.2.0/Zura-Face-Capture.zip)** · [1.2.0 release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/tag/v1.2.0) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
 
-Windows x64 · Blender 4.5 and later · CPU processing · No account or subscription
+Windows x64 · Blender 4.5 and later · Local processing on CPU or supported NVIDIA GPU · No account or subscription
 
 ![Zura Face Capture 1.1 in Blender, showing its Capture, Retarget and Export tabs](retarget-panel.png)
 
@@ -23,11 +23,14 @@ Windows x64 · Blender 4.5 and later · CPU processing · No account or subscrip
 
 1. In **Edit > Preferences > System**, enable **Allow Online Access**.
 2. In **Zura > Capture**, click **Set up capture engine** and wait for **Ready to capture**. This is a one-time download of about 2 GB. The sample does not need it.
-3. Pick a video with one well-lit face and click **Capture performance**. Start with 3 to 5 seconds. A status card shows startup, elapsed time and progress. Capture runs locally on your CPU. When it finishes, press **Space** to play the new take.
+3. Pick a video with one well-lit face and click **Capture performance**. Start with 3 to 5 seconds. A status card shows startup, elapsed time and progress. Capture runs locally. When it finishes, press **Space** to play the new take.
 
 Use **Smoothing** and **Expression** to adjust the result. **Rebuild as new take** uses saved predictions, so it does not track the footage again. **Export > Open take folder** opens the trimmed source, 68 OpenXR curves and MetaHuman files. Takes are stored under **Videos > Zura Face Capture** and contain your footage and performance data. Only share takes you have permission to distribute.
 
 The head estimates motion and facial shape. Expect differences around the eyes, teeth, lips and silhouette. It is not a scan. Avoid cuts, occlusion, fast camera movement and faces near the edge. Short tracking gaps are interpolated and recorded in capture.json. The solver stops on unreliable shots. Maximum input is 4,096 pixels on either side, 1 to 120 fps and 3,600 frames per take. Variable frame rate footage is converted to constant frame rate. Large captures use substantial memory and disk space.
+
+### NVIDIA acceleration
+On supported Windows x64 setups, Auto accelerates the face solve if a compatible NVIDIA driver and an existing trusted DirectX Shader Compiler are available and the full model can run on WebGPU. Missing prerequisites or handled GPU errors use the CPU. Tracking and export remain on CPU. The progress card shows the active solve device. No GPU components are installed by the add-on.
 
 ## Retarget a performance
 
