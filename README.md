@@ -2,7 +2,7 @@
 
 Capture a performance from video or transfer an animated face to another character in Blender. Free and open source from [ZURAVFX](https://zuravfx.com/).
 
-**[Download Zura-Face-Capture.zip](https://github.com/ZURAVFX/Zura-Face-Capture/releases/latest/download/Zura-Face-Capture.zip)** · [Release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/latest) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
+**[Download Zura Face Capture 1.1.0 ZIP](https://github.com/ZURAVFX/Zura-Face-Capture/releases/download/v1.1.0/Zura-Face-Capture.zip)** · [1.1.0 release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/tag/v1.1.0) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
 
 Windows x64 · Blender 4.5 and later · CPU processing · No account or subscription
 
