@@ -2,7 +2,7 @@
 
 Capture a performance from video or transfer an animated face to another character in Blender. Free and open source from [ZURAVFX](https://zuravfx.com/).
 
-**[Download Zura Face Capture 1.1.0 ZIP](https://github.com/ZURAVFX/Zura-Face-Capture/releases/download/v1.1.0/Zura-Face-Capture.zip)** · [1.1.0 release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/tag/v1.1.0) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
+**[Download Zura Face Capture 1.1.1 ZIP](https://github.com/ZURAVFX/Zura-Face-Capture/releases/download/v1.1.1/Zura-Face-Capture.zip)** · [1.1.1 release notes](https://github.com/ZURAVFX/Zura-Face-Capture/releases/tag/v1.1.1) · [Report an issue](https://github.com/ZURAVFX/Zura-Face-Capture/issues)
 
 Windows x64 · Blender 4.5 and later · CPU processing · No account or subscription
 
@@ -22,10 +22,11 @@ Windows x64 · Blender 4.5 and later · CPU processing · No account or subscrip
 ## Capture your own footage
 
 1. In Blender Preferences > System enable **Allow Online Access** for setup. Select **Set up capture engine** and confirm. The Windows installer downloads a separate Python environment, FFmpeg tools if needed and about 2 GB of Google models. It leaves Blender's own Python environment alone. Wait for **Ready for capture**. You can disable online access again afterwards.
-2. Choose a video with a single well-lit performer. Start with a 3 to 5 second test. **Start** and **Length** are measured in seconds. A length of zero runs to the end of the clip.
-3. Click **Capture performance** and keep Blender open. Processing runs locally. The solver uses the CPU and can take longer than the footage. Once it finishes, press **Space** in the new scene.
-4. Try **Smoothing** around 0.5 to 1 frame and **Expression** at 1. Leave **Stabilise identity** on to hold one head shape across the shot. **Rebuild as new take** uses the saved predictions without tracking again.
-5. Choose **Export > Open take folder** for the trimmed source, 68 OpenXR curves and MetaHuman files. Captures are stored in your home folder under **Videos > Zura Face Capture**. They contain your footage and performance data. Only share takes you have permission to distribute.
+2. In **Zura > Capture**, click **Set up capture engine** and wait for **Ready to capture**. This is a one-time download of about 2 GB.
+3. Choose a video with a single well-lit performer. Start with a 3 to 5 second test. **Start** and **Length** are measured in seconds. A length of zero runs to the end of the clip.
+4. Click **Capture performance** and keep Blender open. Processing runs locally. The solver uses the CPU and can take longer than the footage. Once it finishes, press **Space** in the new scene.
+5. Try **Smoothing** around 0.5 to 1 frame and **Expression** at 1. Leave **Stabilise identity** on to hold one head shape across the shot. **Rebuild as new take** uses the saved predictions without tracking again.
+6. Choose **Export > Open take folder** for the trimmed source, 68 OpenXR curves and MetaHuman files. Captures are stored in your home folder under **Videos > Zura Face Capture**. They contain your footage and performance data. Only share takes you have permission to distribute.
 
 The head estimates motion and facial shape. Expect differences around the eyes, teeth, lips and silhouette. It is not a scan. Avoid cuts, occlusion, fast camera movement and faces near the edge. Short tracking gaps are interpolated and recorded in capture.json. The solver stops on unreliable shots. Maximum input is 4,096 pixels on either side, 1 to 120 fps and 3,600 frames per take. Variable frame rate footage is converted to constant frame rate. Large captures use substantial memory and disk space.
 
